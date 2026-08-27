@@ -11,7 +11,7 @@ CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_zn_m2=y
 # ==================== 基础系统 ====================
 CONFIG_PACKAGE_luci=y
 CONFIG_PACKAGE_luci-ssl=y
-CONFIG_PACKAGE_luci-theme-argon=y   # 可改为 luci-theme-bootstrap 减小体积
+CONFIG_PACKAGE_luci-theme-bootstrap=y   # 可改为 luci-theme-bootstrap 减小体积
 
 # ==================== 去除无线功能 ====================
 # CONFIG_PACKAGE_kmod-ath11k is not set

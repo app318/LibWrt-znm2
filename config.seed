@@ -1,0 +1,81 @@
+# ==================== 目标设备（请根据验证结果调整） ====================
+# 方案 A：qualcommax/ipq60xx（常见）
+CONFIG_TARGET_qualcommax=y
+CONFIG_TARGET_qualcommax_ipq60xx=y
+CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_zn_m2=y
+
+# 方案 B：独立 ipq60xx（若方案 A 无效，请注释上面三行并启用下面两行）
+# CONFIG_TARGET_ipq60xx=y
+# CONFIG_TARGET_ipq60xx_DEVICE_zn_m2=y
+
+# ==================== 基础系统 ====================
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_luci-ssl=y
+CONFIG_PACKAGE_luci-theme-argon=y   # 可改为 luci-theme-bootstrap 减小体积
+
+# ==================== 去除无线功能 ====================
+# CONFIG_PACKAGE_kmod-ath11k is not set
+# CONFIG_PACKAGE_kmod-ath11k-ahb is not set
+# CONFIG_PACKAGE_kmod-ath11k-pci is not set
+# CONFIG_PACKAGE_ath11k-firmware-ipq6018 is not set
+# CONFIG_PACKAGE_ath11k-firmware-ipq6018-ddwrt is not set
+# CONFIG_PACKAGE_ipq-wifi-zn_m2 is not set
+# CONFIG_PACKAGE_wpad-basic-wolfssl is not set
+# CONFIG_PACKAGE_wpad-wolfssl is not set
+# CONFIG_PACKAGE_wpad-openssl is not set
+# CONFIG_PACKAGE_hostapd is not set
+# CONFIG_PACKAGE_hostapd-common is not set
+# CONFIG_PACKAGE_iw is not set
+# CONFIG_PACKAGE_wireless-regdb is not set
+
+# ==================== NSS 硬件加速（该分支已集成，但可显式启用） ====================
+CONFIG_PACKAGE_kmod-qca-nss-drv=y
+CONFIG_PACKAGE_kmod-qca-nss-drv-64=y
+CONFIG_PACKAGE_kmod-qca-nss-ecm=y
+CONFIG_PACKAGE_kmod-qca-nss-gmac=y
+CONFIG_PACKAGE_kmod-qca-nss-drv-pppoe=y
+
+# ==================== 插件 ====================
+CONFIG_PACKAGE_mwan3=y
+CONFIG_PACKAGE_luci-app-mwan3=y
+CONFIG_PACKAGE_luci-app-lucky=y
+CONFIG_PACKAGE_luci-app-easytier=y
+CONFIG_PACKAGE_luci-app-passwall=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y
+
+# ==================== VLAN 过滤 ====================
+CONFIG_PACKAGE_kmod-bridge=y
+CONFIG_PACKAGE_kmod-vlan-filtering=y
+CONFIG_PACKAGE_bridge=y
+CONFIG_PACKAGE_vlan=y
+
+# ==================== IPv6 ====================
+CONFIG_PACKAGE_ipv6helper=y
+CONFIG_PACKAGE_luci-proto-ipv6=y
+CONFIG_PACKAGE_odhcp6c=y
+# 不要手动选择 odhcpd，避免与 odhcpd-ipv6only 冲突
+# CONFIG_PACKAGE_odhcpd is not set
+
+# ==================== 其他 LuCI 应用 ====================
+CONFIG_PACKAGE_luci-app-firewall=y
+CONFIG_PACKAGE_luci-app-opkg=y
+# 可选应用默认注释
+# CONFIG_PACKAGE_luci-app-upnp is not set
+# CONFIG_PACKAGE_luci-app-sqm is not set
+# CONFIG_PACKAGE_luci-app-ttyd is not set
+# CONFIG_PACKAGE_luci-app-wol is not set
+# CONFIG_PACKAGE_luci-app-ddns is not set
+# CONFIG_PACKAGE_ddns-scripts is not set
+# CONFIG_PACKAGE_luci-app-arpbind is not set
+# CONFIG_PACKAGE_luci-app-vnstat is not set
+
+# ==================== 命令行工具精简 ====================
+# CONFIG_PACKAGE_nano is not set
+# CONFIG_PACKAGE_htop is not set
+# CONFIG_PACKAGE_bash is not set
+# CONFIG_PACKAGE_tcpdump is not set
+# CONFIG_PACKAGE_iperf3 is not set
+
+# ==================== SSL 冲突修复 ====================
+# CONFIG_PACKAGE_luci-ssl-openssl is not set

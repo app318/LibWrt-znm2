@@ -60,10 +60,11 @@ jobs:
 
       - name: Verify target and packages
         run: |
+          set +e
           cd openwrt
           echo "=== Target selection ==="
-          grep "CONFIG_TARGET_DEVICE" .config || true
-          grep "CONFIG_TARGET.*=y" .config | head -n 20 || true
+          grep "CONFIG_TARGET_DEVICE" .config
+          grep "CONFIG_TARGET.*=y" .config | head -n 20
           echo "=== Key packages ==="
           for pkg in luci-app-passwall mwan3 kmod-qca-nss-drv; do
             if grep -q "CONFIG_PACKAGE_$pkg=y" .config; then
@@ -72,6 +73,7 @@ jobs:
               echo "$pkg: NOT enabled"
             fi
           done
+          set -e
 
       - name: Download sources
         run: |

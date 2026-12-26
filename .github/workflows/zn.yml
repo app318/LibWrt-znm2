@@ -1,80 +1,75 @@
-name: Build ZN-M2 with NSS + Passwall (LibWrt)
+name: Build LibWrt zn_m2 | PassWall + MWAN3
 
 on:
-  workflow_dispatch:
   push:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
+    name: Build Firmware
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          path: LibWrt
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo add-apt-repository universe -y
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential clang flex bison g++ gawk \
-            gcc-multilib g++-multilib gettext git \
-            libncurses5-dev libssl-dev \
-            python3 python3-pip python3-setuptools \
-            rsync unzip zlib1g-dev file wget \
-            libelf-dev ecj fastjar java-propose-classpath perl \
-            libncursesw5-dev cpio squashfs-tools \
-            autoconf automake libtool subversion patch \
-            texinfo help2man libglib2.0-dev curl time \
-            ccache device-tree-compiler
+          sudo apt-get install -y build-essential ccache flex bison gawk python3 python3-pip unzip libssl-dev rsync wget curl dos2unix git
 
-      - name: Clone LibWrt source (25.12-nss)
+      - name: Init submodules
         run: |
-          git clone --depth 1 -b 25.12-nss https://github.com/LiBwrt/LibWrt.git openwrt
-          cd openwrt
+          cd $GITHUB_WORKSPACE/LibWrt
+          git submodule update --init --recursive
+
+      - name: Configure feeds
+        run: |
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          cat > feeds.conf <<'EOF'
+src-git packages https://git.openwrt.org/feed/packages.git
+src-git luci https://git.openwrt.org/project/luci.git
+src-git routing https://git.openwrt.org/feed/routing.git
+src-git telephony https://git.openwrt.org/feed/telephony.git
+src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main
+src-git passwall_luci https://github.com/Openwrt-Passwall/openwrt-passwall.git;main
+src-git kenzo https://github.com/kenzok8/openwrt-packages.git
+src-git small https://github.com/kenzok8/small.git
+EOF
+          rm -rf feeds/*
           ./scripts/feeds update -a
-          ./scripts/feeds install -a
+          # 只装需要的：passwall 组件 + mwan3
+          ./scripts/feeds install luci-app-passwall
+          ./scripts/feeds install xray-core sing-box chinadns-ng dns2socks ipt2socks
+          ./scripts/feeds install luci-app-mwan3
 
-      - name: Add third-party feeds
+      - name: Apply config.seed
         run: |
-          cd openwrt
-          echo "src-git small8 https://github.com/kenzok8/small-package.git^main" >> feeds.conf.default
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
-
-      - name: Inspect target definitions
-        run: |
-          cd openwrt
-          echo "=== Available ZN-M2 related device profiles ==="
-          grep -r "define Device/zn" target/linux/*/image.mk || true
-          grep -r "TARGET_DEVICES +=.*zn" target/linux/*/image.mk || true
-          echo "=== Target directories ==="
-          ls target/linux | grep -E "qualcommax|ipq60xx" || true
-
-      - name: Apply custom configuration
-        run: |
-          cd openwrt
-          make defconfig
-          cat ../config.seed >> .config
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          dos2unix $GITHUB_WORKSPACE/LibWrt/config.seed
+          rm -f .config
+          cat $GITHUB_WORKSPACE/LibWrt/config.seed > .config
           make defconfig
 
-      - name: Download sources
+      - name: Show selected packages
         run: |
-          cd openwrt
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          grep -E "CONFIG_TARGET|DEVICE|kmod-nss|passwall|mwan3" .config || true
+
+      - name: Download source
+        run: |
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
           make download -j$(nproc)
 
-      - name: Build firmware
+      - name: Compile firmware
         run: |
-          cd openwrt
-          make -j2 V=s 2>&1 | tee build.log
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          make -j$(nproc)
 
-      - name: Upload firmware artifacts
+      - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
-          name: zn-m2-firmware
-          path: |
-            openwrt/bin/targets/qualcommax/ipq60xx/*.ubi
-            openwrt/bin/targets/qualcommax/ipq60xx/*.bin
-            openwrt/build.log
-          if-no-files-found: error
+          name: zn-m2-passwall-mwan3
+          path: LibWrt/openwrt/bin/targets/qualcommax/ipq60xx/

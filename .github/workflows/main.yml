@@ -2,7 +2,7 @@ name: Build LibWrt zn_m2 | PassWall + MWAN3
 
 on:
   push:
-    branches: [ main ]
+    branches: [ "25.12-nss" ]
   workflow_dispatch:
 
 jobs:
@@ -12,8 +12,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          path: LibWrt
 
       - name: Install build dependencies
         run: |
@@ -22,12 +20,12 @@ jobs:
 
       - name: Init submodules
         run: |
-          cd $GITHUB_WORKSPACE/LibWrt
+          cd $GITHUB_WORKSPACE
           git submodule update --init --recursive
 
       - name: Configure feeds
         run: |
-          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          cd $GITHUB_WORKSPACE
           cat > feeds.conf <<'EOF'
           src-git packages https://git.openwrt.org/feed/packages.git
           src-git luci https://git.openwrt.org/project/luci.git
@@ -46,29 +44,29 @@ jobs:
 
       - name: Apply config.seed
         run: |
-          cd $GITHUB_WORKSPACE/LibWrt/openwrt
-          dos2unix $GITHUB_WORKSPACE/LibWrt/config.seed
+          cd $GITHUB_WORKSPACE
+          dos2unix $GITHUB_WORKSPACE/config.seed
           rm -f .config
-          cat $GITHUB_WORKSPACE/LibWrt/config.seed > .config
+          cat $GITHUB_WORKSPACE/config.seed > .config
           make defconfig
 
       - name: Show selected packages
         run: |
-          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          cd $GITHUB_WORKSPACE
           grep -E "CONFIG_TARGET|DEVICE|kmod-nss|passwall|mwan3" .config || true
 
       - name: Download source
         run: |
-          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          cd $GITHUB_WORKSPACE
           make download -j$(nproc)
 
       - name: Compile firmware
         run: |
-          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          cd $GITHUB_WORKSPACE
           make -j$(nproc)
 
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
           name: zn-m2-passwall-mwan3
-          path: LibWrt/openwrt/bin/targets/qualcommax/ipq60xx/
+          path: ${{ github.workspace }}/bin/targets/qualcommax/ipq60xx/

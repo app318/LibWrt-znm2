@@ -1,4 +1,4 @@
-name: Build ZN-M2 with NSS (LibWrt)
+name: Build ZN-M2 with NSS + Passwall (LibWrt)
 
 on:
   workflow_dispatch:
@@ -62,8 +62,8 @@ jobs:
         run: |
           cd openwrt
           echo "=== Target selection ==="
-          grep "CONFIG_TARGET_DEVICE" .config
-          grep "CONFIG_TARGET.*=y" .config | head -n 20
+          grep "CONFIG_TARGET_DEVICE" .config || true
+          grep "CONFIG_TARGET.*=y" .config | head -n 20 || true
           echo "=== Key packages ==="
           for pkg in luci-app-passwall mwan3 kmod-qca-nss-drv; do
             if grep -q "CONFIG_PACKAGE_$pkg=y" .config; then

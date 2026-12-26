@@ -1,0 +1,75 @@
+name: Build LibWrt zn_m2 | PassWall + MWAN3
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Firmware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          path: LibWrt
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential ccache flex bison gawk python3 python3-pip unzip libssl-dev rsync wget curl dos2unix git
+
+      - name: Init submodules
+        run: |
+          cd $GITHUB_WORKSPACE/LibWrt
+          git submodule update --init --recursive
+
+      - name: Configure feeds
+        run: |
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          cat > feeds.conf <<'EOF'
+src-git packages https://git.openwrt.org/feed/packages.git
+src-git luci https://git.openwrt.org/project/luci.git
+src-git routing https://git.openwrt.org/feed/routing.git
+src-git telephony https://git.openwrt.org/feed/telephony.git
+src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main
+src-git passwall_luci https://github.com/Openwrt-Passwall/openwrt-passwall.git;main
+src-git kenzo https://github.com/kenzok8/openwrt-packages.git
+src-git small https://github.com/kenzok8/small.git
+EOF
+          rm -rf feeds/*
+          ./scripts/feeds update -a
+          # 只装需要的：passwall 组件 + mwan3
+          ./scripts/feeds install luci-app-passwall
+          ./scripts/feeds install xray-core sing-box chinadns-ng dns2socks ipt2socks
+          ./scripts/feeds install luci-app-mwan3
+
+      - name: Apply config.seed
+        run: |
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          dos2unix $GITHUB_WORKSPACE/LibWrt/config.seed
+          rm -f .config
+          cat $GITHUB_WORKSPACE/LibWrt/config.seed > .config
+          make defconfig
+
+      - name: Show selected packages
+        run: |
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          grep -E "CONFIG_TARGET|DEVICE|kmod-nss|passwall|mwan3" .config || true
+
+      - name: Download source
+        run: |
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          make download -j$(nproc)
+
+      - name: Compile firmware
+        run: |
+          cd $GITHUB_WORKSPACE/LibWrt/openwrt
+          make -j$(nproc)
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: zn-m2-passwall-mwan3
+          path: LibWrt/openwrt/bin/targets/qualcommax/ipq60xx/

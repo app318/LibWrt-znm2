@@ -61,7 +61,7 @@ jobs:
           grep "CONFIG_TARGET_.*_DEVICE" .config
           grep "CONFIG_TARGET_.*_y" .config | head -n 20
           echo "=== Key packages ==="
-          for pkg in luci-app-passwall luci-app-lucky luci-app-easytier mwan3 kmod-qca-nss-drv; do
+          for pkg in luci-app-passwall mwan3 kmod-qca-nss-drv; do
             if grep -q "CONFIG_PACKAGE_${pkg}=y" .config; then
               echo "$pkg: enabled"
             else
